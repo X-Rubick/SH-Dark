@@ -2,6 +2,7 @@
 import ctypes
 import logging
 import os
+import sys
 import traceback
 
 from PyQt6.QtCore import Qt, QThread, pyqtSignal, QUrl
@@ -115,7 +116,7 @@ class Installer(QWidget):
             p = getattr(self, 'page_' + name)()
             self.pages[name] = p
             self.stack.addWidget(p)
-        self.show_page('welcome')
+        self.show_page('uninstall' if '--uninstall' in sys.argv else 'welcome')
 
     def show_page(self, name):
         self.stack.setCurrentWidget(self.pages[name])
@@ -287,6 +288,7 @@ class Installer(QWidget):
         steps.append(('Creating the theme', lambda: core.write_theme_file(self.with_cursors)))
         if self.with_panels:
             steps.append(('Darkening the Control Panel', core.patch_panels))
+        steps.append(('Finishing up', core.register_uninstall))
         self.run('Installing…', steps, lambda: self.show_page('apply'))
 
     def finish(self):
@@ -304,7 +306,8 @@ class Installer(QWidget):
 
         def restore():
             self.restored = core.restore_panels()
-        steps = [('Removing the theme', core.remove_files), ('Restoring the Control Panel', restore)]
+        steps = [('Removing the theme', core.remove_files), ('Restoring the Control Panel', restore),
+                 ('Finishing up', core.unregister_uninstall)]
 
         def then():
             self.done_title.setText('SH Dark was removed')

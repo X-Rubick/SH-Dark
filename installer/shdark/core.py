@@ -368,6 +368,37 @@ def finish(with_cursors):
         u32.SystemParametersInfoW(0x57, 0, None, 3)
 
 
+VERSION = '1.0'
+UNINSTALL_KEY = r'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\SH Dark'
+SETUP_COPY = os.path.join(DATA, 'SH Dark Setup.exe')
+
+
+def register_uninstall():
+    """Adds SH Dark to Settings > Apps, pointing at a kept copy of this installer."""
+    if getattr(sys, 'frozen', False) and os.path.abspath(sys.executable).lower() != SETUP_COPY.lower():
+        os.makedirs(DATA, exist_ok=True)
+        shutil.copy2(sys.executable, SETUP_COPY)
+    exe = '"%s"' % SETUP_COPY
+    values = {
+        'DisplayName': 'SH Dark', 'DisplayVersion': VERSION, 'Publisher': 'SH Dark',
+        'DisplayIcon': SETUP_COPY + ',0', 'UninstallString': exe + ' --uninstall',
+        'QuietUninstallString': exe + ' --uninstall', 'InstallLocation': THEME_DIR,
+    }
+    for k, v in values.items():
+        _set(winreg.HKEY_LOCAL_MACHINE, UNINSTALL_KEY, k, v)
+    for k in ('NoModify', 'NoRepair'):
+        _set(winreg.HKEY_LOCAL_MACHINE, UNINSTALL_KEY, k, 1, winreg.REG_DWORD)
+
+
+def unregister_uninstall():
+    try:
+        winreg.DeleteKey(winreg.HKEY_LOCAL_MACHINE, UNINSTALL_KEY)
+    except OSError:
+        pass
+    if os.path.exists(SETUP_COPY):  # can't delete a running exe: remove it on the next restart
+        k32.MoveFileExW(SETUP_COPY, None, 0x4)
+
+
 def remove_files():
     for p in (THEME_FILE,):
         if os.path.exists(p):

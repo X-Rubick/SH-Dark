@@ -27,7 +27,7 @@
 
 ## Uninstall
 
-Run the installer again and choose **Uninstall**.
+Open **Settings → Apps**, select **SH Dark** and press **Uninstall**. You can also run the installer again and choose **Uninstall**.
 
 ## Good to know
 
