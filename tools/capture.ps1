@@ -38,7 +38,9 @@ function Save-Window($h, $file) {
 $shots = @(
   @{ Run = { Start-Process explorer.exe 'shell:MyComputerFolder' }; Title = 'This PC'; W = 1060; H = 640; File = 'explorer.png' },
   @{ Run = { Start-Process control.exe }; Title = 'Control Panel'; W = 1000; H = 600; File = 'controlpanel.png' },
-  @{ Run = { Start-Process control.exe 'main.cpl,,1' }; Title = 'Mouse Properties'; W = 0; H = 0; File = 'mouse.png' }
+  @{ Run = { Start-Process control.exe 'main.cpl,,1' }; Title = 'Mouse Properties'; W = 0; H = 0; File = 'mouse.png' },
+  @{ Run = { Start-Process explorer.exe 'shell:::{26EE0668-A00A-44D7-9371-BEB064C98683}\1' }; Title = 'Appearance and Personalization'; W = 1000; H = 600; File = 'appearance.png' },
+  @{ Run = { Start-Process control.exe 'folders' }; Title = 'File Explorer Options'; W = 0; H = 0; File = 'folderoptions.png' }
 )
 foreach ($s in $shots) {
   & $s.Run

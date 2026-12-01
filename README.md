@@ -8,6 +8,10 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-2980B9?style=flat-square" alt="GPL-3.0"></a>
 </p>
 
+<p align="center">
+  <a href="assets/trailer.mp4"><img src="assets/trailer.gif" alt="SH Dark trailer" width="100%"></a>
+</p>
+
 **SH Dark** is a clean dark theme for Windows 10. It covers File Explorer, the Control Panel, menus, dialogs and the classic apps that use Windows' own controls, with one consistent set of grays and a calm blue accent.
 
 ## Install
