@@ -85,7 +85,7 @@ def caption(frame, text, t, a, b):
 BG = background()
 icon = Image.open(os.path.join(OUT, 'icon.png')).convert('RGBA').resize((180, 180), Image.LANCZOS)
 title = text_layer('SH Dark', (F_BOLD, 150), (255, 255, 255, 255))
-tagline = text_layer('A clean dark theme for Windows 10', (F_LIGHT, 52), (154, 154, 154, 255))
+tagline = text_layer('A clean dark theme for Windows 10 and 11', (F_LIGHT, 52), (154, 154, 154, 255))
 dot_imgs = []
 for col in DOTS:
     d = Image.new('RGBA', (44, 44), (0, 0, 0, 0))

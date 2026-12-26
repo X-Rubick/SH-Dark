@@ -61,7 +61,7 @@ icon = Image.open(os.path.join(OUT, 'icon.png')).convert('RGBA').resize((150, 15
 x0, y0 = 140, 300
 canvas.alpha_composite(icon, (x0, y0))
 d.text((x0, y0 + 180), 'SH Dark', font=ImageFont.truetype(FONT_BOLD, 128), fill=(255, 255, 255))
-d.text((x0 + 4, y0 + 340), 'A clean dark theme for Windows 10', font=ImageFont.truetype(FONT, 46), fill=(154, 154, 154))
+d.text((x0 + 4, y0 + 340), 'A clean dark theme for Windows 10/11', font=ImageFont.truetype(FONT, 46), fill=(154, 154, 154))
 for i, col in enumerate(DOTS):
     cx = x0 + 22 + i * 58
     d.ellipse([cx - 18, y0 + 452 - 18, cx + 18, y0 + 452 + 18], fill=col)

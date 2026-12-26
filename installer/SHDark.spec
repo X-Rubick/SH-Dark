@@ -8,6 +8,7 @@ a = Analysis(
     pathex=[os.path.join(ROOT, 'installer')],
     datas=[
         (os.path.join(ROOT, 'theme', 'SHDark'), os.path.join('theme', 'SHDark')),
+        (os.path.join(ROOT, 'theme', 'SHDark11'), os.path.join('theme', 'SHDark11')),
         (os.path.join(ROOT, 'assets', 'icon.png'), 'assets'),
         (os.path.join(ROOT, 'assets', 'preview.png'), 'assets'),
         (os.path.join(ROOT, 'assets', 'check.svg'), 'assets'),

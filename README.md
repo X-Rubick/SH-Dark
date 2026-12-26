@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="../../releases/latest"><img src="https://img.shields.io/badge/Download-latest-2980B9?style=flat-square" alt="Download"></a>
-  <img src="https://img.shields.io/badge/Windows-10-2980B9?style=flat-square" alt="Windows 10">
+  <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-2980B9?style=flat-square" alt="Windows 10 and 11">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-2980B9?style=flat-square" alt="GPL-3.0"></a>
 </p>
 
@@ -12,13 +12,13 @@
   <a href="assets/trailer.mp4"><img src="assets/trailer.gif" alt="SH Dark trailer" width="100%"></a>
 </p>
 
-**SH Dark** is a clean dark theme for Windows 10. It covers File Explorer, the Control Panel, menus, dialogs and the classic apps that use Windows' own controls, with one consistent set of grays and a calm blue accent.
+**SH Dark** is a clean dark theme for Windows 10 and 11. It covers File Explorer, the Control Panel, menus, dialogs and the classic apps that use Windows' own controls, with one consistent set of grays and a calm blue accent.
 
 ## Install
 
 1. Install [SecureUxTheme](https://github.com/namazso/SecureUxTheme/releases/latest) and restart. It lets Windows use themes that aren't made by Microsoft.
 2. Download **SH Dark Setup.exe** from [Releases](../../releases/latest) and run it.
-3. Choose your options, press **Install**, then click **SH Dark** in Themes when the installer asks.
+3. Confirm your Windows version, choose your options, press **Install**, then click **SH Dark** in Themes when the installer asks.
 
 <p align="center">
   <img src="assets/installer.png" alt="SH Dark installer" width="560">
@@ -37,6 +37,7 @@ Open **Settings → Apps**, select **SH Dark** and press **Uninstall**. You can 
 
 - Apps that draw their own interface (many launchers, Electron and Qt apps) keep their own look. Use their built-in dark mode where they have one.
 - A large Windows update can undo the Dark Control Panel option. Run the installer again to bring it back.
+- Upgrading from Windows 10 to 11? Switch to a Windows theme and uninstall SH Dark first, then install it again on Windows 11.
 
 ## Credits
 

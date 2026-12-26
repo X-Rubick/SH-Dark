@@ -1,10 +1,11 @@
-"""Install / uninstall logic for SH Dark (Windows 10). Runs elevated."""
+"""Install / uninstall logic for SH Dark (Windows 10 and 11). Runs elevated."""
 import ctypes
 import io
 import os
 import shutil
 import struct
 import sys
+import time
 import winreg
 import zipfile
 from ctypes import wintypes
@@ -21,6 +22,8 @@ SYSRES = os.path.join(WINDIR, 'SystemResources')
 DATA = os.path.join(os.environ.get('ProgramData', r'C:\ProgramData'), 'SH Dark')
 BACKUP = os.path.join(DATA, 'backup')
 PENDING = os.path.join(DATA, 'pending')
+
+EDITIONS = {'10': 'SHDark', '11': 'SHDark11'}
 
 # Hard-coded light bitmaps Windows uses where no theme can reach
 PANELS = {
@@ -59,7 +62,11 @@ def windows_build():
 
 def supported():
     major, build = windows_build()
-    return major == 10 and build < 22000
+    return major == 10
+
+
+def detected_edition():
+    return '11' if windows_build()[1] >= 22000 else '10'
 
 
 def secureux_installed():
@@ -154,8 +161,20 @@ def _replace_on_restart(staged, target):
 
 
 # ---------------------------------------------------------------- theme files
-def copy_theme():
-    shutil.copytree(resource('theme', 'SHDark'), THEME_DIR, dirs_exist_ok=True)
+def _copy_over(src, dst):
+    try:
+        return shutil.copy2(src, dst)
+    except OSError:
+        if not os.path.exists(dst):
+            raise
+    aside = '%s.%d.old' % (dst, time.time_ns())
+    os.replace(dst, aside)
+    k32.MoveFileExW(aside, None, 0x4)
+    return shutil.copy2(src, dst)
+
+
+def copy_theme(edition):
+    shutil.copytree(resource('theme', EDITIONS[edition]), THEME_DIR, copy_function=_copy_over, dirs_exist_ok=True)
 
 
 def write_theme_file(with_cursors):
@@ -258,9 +277,13 @@ def install_cursors(src):
 
 
 # ---------------------------------------------------------------- system panels
-def _patched_copy(name, ids):
-    src = os.path.join(SYSRES, name)
-    d = bytearray(open(src, 'rb').read())
+def _read(path):
+    with open(path, 'rb') as f:
+        return f.read()
+
+
+def _darkened(original, ids):
+    d = bytearray(original)
     changed = False
     for rid, base in ids.items():
         data, fo = pe.find(d, 2, rid)
@@ -300,12 +323,11 @@ def patch_panels():
         live = os.path.join(SYSRES, name)
         if not os.path.exists(live):
             continue
-        backup = os.path.join(BACKUP, name)
-        if not os.path.exists(backup):
-            shutil.copy2(live, backup)
-        data = _patched_copy(name, ids)
-        if data is None:
+        original = _read(live)
+        data = _darkened(original, ids)
+        if data is None or data == original:
             continue
+        shutil.copy2(live, os.path.join(BACKUP, name))
         staged = os.path.join(PENDING, name)
         if os.path.exists(staged):
             os.chmod(staged, 0o666)
@@ -319,9 +341,12 @@ def patch_panels():
 def restore_panels():
     restored = False
     os.makedirs(PENDING, exist_ok=True)
-    for name in PANELS:
+    for name, ids in PANELS.items():
         backup, live = os.path.join(BACKUP, name), os.path.join(SYSRES, name)
-        if not os.path.exists(backup):
+        if not os.path.exists(backup) or not os.path.exists(live):
+            continue
+        original = _read(backup)
+        if _read(live) not in (original, _darkened(original, ids)):
             continue
         staged = os.path.join(PENDING, name)
         if os.path.exists(staged):
@@ -368,7 +393,7 @@ def finish(with_cursors):
         u32.SystemParametersInfoW(0x57, 0, None, 3)
 
 
-VERSION = '1.0'
+VERSION = '1.1'
 UNINSTALL_KEY = r'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\SH Dark'
 SETUP_COPY = os.path.join(DATA, 'SH Dark Setup.exe')
 

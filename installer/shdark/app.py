@@ -7,8 +7,8 @@ import traceback
 
 from PyQt6.QtCore import Qt, QThread, pyqtSignal, QUrl
 from PyQt6.QtGui import QDesktopServices, QIcon, QPixmap, QFont
-from PyQt6.QtWidgets import (QApplication, QCheckBox, QFileDialog, QHBoxLayout, QLabel, QProgressBar,
-                             QPushButton, QStackedWidget, QVBoxLayout, QWidget, QFrame)
+from PyQt6.QtWidgets import (QApplication, QButtonGroup, QCheckBox, QFileDialog, QHBoxLayout, QLabel, QProgressBar,
+                             QPushButton, QRadioButton, QStackedWidget, QVBoxLayout, QWidget, QFrame)
 
 from . import core
 
@@ -34,6 +34,11 @@ QCheckBox { spacing: 10px; font-size: 10.5pt; font-weight: 600; }
 QCheckBox::indicator { width: 18px; height: 18px; border-radius: 4px; background: #1E1E1E; border: 1px solid #3A3A3A; }
 QCheckBox::indicator:hover { border-color: #2980B9; }
 QCheckBox::indicator:checked { background: #2980B9; border-color: #2980B9; image: url(CHECK); }
+QRadioButton { spacing: 10px; font-size: 10.5pt; font-weight: 600; background: transparent; }
+QRadioButton::indicator { width: 16px; height: 16px; border-radius: 9px; background: #1E1E1E; border: 1px solid #3A3A3A; }
+QRadioButton::indicator:hover { border-color: #2980B9; }
+QRadioButton::indicator:checked { width: 8px; height: 8px; border: 5px solid #2980B9; background: #FFFFFF; }
+QLabel#warning { color: #E4684E; }
 QProgressBar { background: #292929; border: none; border-radius: 4px; height: 8px; }
 QProgressBar::chunk { background: #2980B9; border-radius: 4px; }
 """
@@ -112,7 +117,7 @@ class Installer(QWidget):
         lay.setContentsMargins(0, 0, 0, 0)
         lay.addWidget(self.stack)
         self.pages = {}
-        for name in ('welcome', 'options', 'work', 'apply', 'done', 'uninstall'):
+        for name in ('welcome', 'version', 'options', 'work', 'apply', 'done', 'uninstall'):
             p = getattr(self, 'page_' + name)()
             self.pages[name] = p
             self.stack.addWidget(p)
@@ -132,7 +137,7 @@ class Installer(QWidget):
         titles = QVBoxLayout()
         titles.setSpacing(0)
         titles.addWidget(label('SH Dark', 'title'))
-        titles.addWidget(label('A clean dark theme for Windows 10.', 'subtitle', wrap=False))
+        titles.addWidget(label('A clean dark theme for Windows 10 and 11.', 'subtitle', wrap=False))
         top.addLayout(titles)
         top.addStretch(1)
         p.v.addLayout(top)
@@ -151,7 +156,7 @@ class Installer(QWidget):
         bl = QVBoxLayout(self.block)
         bl.setContentsMargins(16, 12, 16, 12)
         if not core.supported():
-            bl.addWidget(label('SH Dark is made for Windows 10.'))
+            bl.addWidget(label('SH Dark is made for Windows 10 and 11.'))
         elif not core.secureux_installed():
             bl.addWidget(label('Install SecureUxTheme first, restart, then open this installer again.'))
             bl.addLayout(row(button('Get SecureUxTheme', 'link',
@@ -163,9 +168,37 @@ class Installer(QWidget):
         ready = core.supported() and core.secureux_installed()
         b_un = button('Uninstall', slot=lambda: self.show_page('uninstall'))
         b_un.setVisible(core.installed())
-        b_in = button('Install', 'primary', lambda: self.show_page('options'))
+        b_in = button('Install', 'primary', lambda: self.show_page('version'))
         b_in.setEnabled(ready)
         p.v.addLayout(row(b_un, b_in))
+        return p
+
+    def page_version(self):
+        p = Page()
+        p.v.addWidget(label('Which Windows are you on?', 'heading'))
+        p.v.addSpacing(4)
+        self.detected = core.detected_edition()
+        self.editions = {}
+        group = QButtonGroup(self)
+        for key in core.EDITIONS:
+            card = QFrame(); card.setObjectName('card')
+            c = QVBoxLayout(card); c.setContentsMargins(16, 14, 16, 14); c.setSpacing(4)
+            radio = QRadioButton('Windows ' + key)
+            radio.setChecked(key == self.detected)
+            group.addButton(radio)
+            c.addWidget(radio)
+            c.addWidget(label('This is what your PC is running.' if key == self.detected
+                              else 'Only for PCs running Windows %s.' % key, 'muted'))
+            p.v.addWidget(card)
+            self.editions[key] = radio
+        self.version_warning = label('', 'warning')
+        p.v.addWidget(self.version_warning)
+        p.v.addStretch(1)
+        self.b_version = button('Next', 'primary', lambda: self.show_page('options'))
+        p.v.addLayout(row(button('Back', slot=lambda: self.show_page('welcome')), self.b_version))
+        for radio in self.editions.values():
+            radio.toggled.connect(self.update_version)
+        self.update_version()
         return p
 
     def page_options(self):
@@ -198,7 +231,7 @@ class Installer(QWidget):
         p.v.addStretch(1)
 
         self.b_install = button('Install', 'primary', self.start_install)
-        p.v.addLayout(row(button('Back', slot=lambda: self.show_page('welcome')), self.b_install))
+        p.v.addLayout(row(button('Back', slot=lambda: self.show_page('version')), self.b_install))
         self.update_options()
         return p
 
@@ -250,6 +283,16 @@ class Installer(QWidget):
         return p
 
     # ------------------------------------------------------------ actions
+    def edition(self):
+        return next(key for key, radio in self.editions.items() if radio.isChecked())
+
+    def update_version(self):
+        match = self.edition() == self.detected
+        self.version_warning.setText('' if match else
+                                     'Your PC is running Windows %s. The Windows %s files can leave windows unthemed '
+                                     'or broken on it.' % (self.detected, self.edition()))
+        self.b_version.setText('Next' if match else 'Use it anyway')
+
     def update_options(self):
         on = self.opt_cursors.isChecked()
         self.pack_btn.setEnabled(on)
@@ -282,7 +325,8 @@ class Installer(QWidget):
         cursors = self.opt_cursors.isChecked() and self.cursor_src
         self.with_cursors = bool(cursors)
         self.with_panels = self.opt_panels.isChecked()
-        steps = [('Copying the theme', core.copy_theme)]
+        edition = self.edition()
+        steps = [('Copying the theme', lambda: core.copy_theme(edition))]
         if cursors:
             steps.append(('Preparing cursors', lambda: core.install_cursors(self.cursor_src)))
         steps.append(('Creating the theme', lambda: core.write_theme_file(self.with_cursors)))
