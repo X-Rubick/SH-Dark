@@ -38,6 +38,7 @@ QRadioButton { spacing: 10px; font-size: 10.5pt; font-weight: 600; background: t
 QRadioButton::indicator { width: 16px; height: 16px; border-radius: 9px; background: #1E1E1E; border: 1px solid #3A3A3A; }
 QRadioButton::indicator:hover { border-color: #2980B9; }
 QRadioButton::indicator:checked { width: 8px; height: 8px; border: 5px solid #2980B9; background: #FFFFFF; }
+QWidget#plain { background: transparent; }
 QLabel#warning { color: #E4684E; }
 QProgressBar { background: #292929; border: none; border-radius: 4px; height: 8px; }
 QProgressBar::chunk { background: #2980B9; border-radius: 4px; }
@@ -157,19 +158,14 @@ class Installer(QWidget):
         bl.setContentsMargins(16, 12, 16, 12)
         if not core.supported():
             bl.addWidget(label('SH Dark is made for Windows 10 and 11.'))
-        elif not core.secureux_installed():
-            bl.addWidget(label('Install SecureUxTheme first, restart, then open this installer again.'))
-            bl.addLayout(row(button('Get SecureUxTheme', 'link',
-                                    lambda: QDesktopServices.openUrl(QUrl(core.SECUREUX_PAGE))), stretch_first=False))
         else:
             self.block.hide()
         p.v.addWidget(self.block)
 
-        ready = core.supported() and core.secureux_installed()
         b_un = button('Uninstall', slot=lambda: self.show_page('uninstall'))
         b_un.setVisible(core.installed())
-        b_in = button('Install', 'primary', lambda: self.show_page('version'))
-        b_in.setEnabled(ready)
+        b_in = button('Install', 'primary', lambda: self.show_page('options'))
+        b_in.setEnabled(core.supported())
         p.v.addLayout(row(b_un, b_in))
         return p
 
@@ -194,8 +190,8 @@ class Installer(QWidget):
         self.version_warning = label('', 'warning')
         p.v.addWidget(self.version_warning)
         p.v.addStretch(1)
-        self.b_version = button('Next', 'primary', lambda: self.show_page('options'))
-        p.v.addLayout(row(button('Back', slot=lambda: self.show_page('welcome')), self.b_version))
+        self.b_version = button('Install', 'primary', self.start_install)
+        p.v.addLayout(row(button('Back', slot=lambda: self.show_page('options')), self.b_version))
         for radio in self.editions.values():
             radio.toggled.connect(self.update_version)
         self.update_version()
@@ -203,21 +199,36 @@ class Installer(QWidget):
 
     def page_options(self):
         p = Page()
-        p.v.addWidget(label('Options', 'heading'))
+        p.v.addWidget(label('What do you want to install?', 'heading'))
         p.v.addSpacing(4)
 
+        self.secureux = core.secureux_installed()
         card1 = QFrame(); card1.setObjectName('card')
         c1 = QVBoxLayout(card1); c1.setContentsMargins(16, 14, 16, 14); c1.setSpacing(4)
+        self.opt_theme = QCheckBox('Theme')
+        self.opt_theme.setChecked(True)
+        c1.addWidget(self.opt_theme)
+        c1.addWidget(label('Dark File Explorer, Control Panel, menus, dialogs and classic apps.', 'muted'))
+        self.need_secureux = QWidget(); self.need_secureux.setObjectName('plain')
+        n = QHBoxLayout(self.need_secureux); n.setContentsMargins(0, 4, 0, 0); n.setSpacing(14)
+        n.addWidget(label('Needs SecureUxTheme. Install it, restart, then open this again.', 'warning', wrap=False))
+        n.addWidget(button('Get SecureUxTheme', 'link', lambda: QDesktopServices.openUrl(QUrl(core.SECUREUX_PAGE))))
+        n.addStretch(1)
+        c1.addWidget(self.need_secureux)
+        self.panel_box = QWidget(); self.panel_box.setObjectName('plain')
+        b = QVBoxLayout(self.panel_box); b.setContentsMargins(28, 8, 0, 0); b.setSpacing(4)
         self.opt_panels = QCheckBox('Dark Control Panel')
         self.opt_panels.setChecked(True)
-        c1.addWidget(self.opt_panels)
-        c1.addWidget(label('Also darkens the Control Panel areas Windows keeps white. Takes effect after a restart.', 'muted'))
+        b.addWidget(self.opt_panels)
+        b.addWidget(label('Also darkens the areas Windows keeps white. Takes effect after a restart.', 'muted'))
+        c1.addWidget(self.panel_box)
         p.v.addWidget(card1)
 
         card2 = QFrame(); card2.setObjectName('card')
         c2 = QVBoxLayout(card2); c2.setContentsMargins(16, 14, 16, 14); c2.setSpacing(4)
         self.opt_cursors = QCheckBox('Cursors')
-        self.opt_cursors.toggled.connect(self.update_options)
+        for box in (self.opt_theme, self.opt_cursors):
+            box.toggled.connect(self.update_options)
         c2.addWidget(self.opt_cursors)
         c2.addWidget(label('Uses the Windows 11 Cursors Concept (Dark) pack by JepriCreations, recolored to match.', 'muted'))
         self.pack_label = label('', 'muted')
@@ -230,8 +241,8 @@ class Installer(QWidget):
         p.v.addWidget(card2)
         p.v.addStretch(1)
 
-        self.b_install = button('Install', 'primary', self.start_install)
-        p.v.addLayout(row(button('Back', slot=lambda: self.show_page('version')), self.b_install))
+        self.b_install = button('Install', 'primary', self.options_done)
+        p.v.addLayout(row(button('Back', slot=lambda: self.show_page('welcome')), self.b_install))
         self.update_options()
         return p
 
@@ -274,9 +285,11 @@ class Installer(QWidget):
     def page_uninstall(self):
         p = Page()
         p.v.addWidget(label('Uninstall', 'heading'))
-        p.v.addWidget(label('Open Themes and pick another theme first, then press Remove.', 'muted'))
+        p.v.addWidget(label('Open Themes and pick another theme first, then press Remove.' if core.theme_installed()
+                              else 'This removes the SH Dark cursors and goes back to the Windows ones.', 'muted'))
         p.v.addSpacing(10)
-        p.v.addLayout(row(button('Open Themes', slot=core.open_themes), stretch_first=False))
+        if core.theme_installed():
+            p.v.addLayout(row(button('Open Themes', slot=core.open_themes), stretch_first=False))
         p.v.addStretch(1)
         p.v.addLayout(row(button('Back', slot=lambda: self.show_page('welcome')),
                           button('Remove', 'primary', self.start_uninstall)))
@@ -291,12 +304,22 @@ class Installer(QWidget):
         self.version_warning.setText('' if match else
                                      'Your PC is running Windows %s. The Windows %s files can leave windows unthemed '
                                      'or broken on it.' % (self.detected, self.edition()))
-        self.b_version.setText('Next' if match else 'Use it anyway')
+        self.b_version.setText('Install' if match else 'Use it anyway')
 
     def update_options(self):
-        on = self.opt_cursors.isChecked()
-        self.pack_btn.setEnabled(on)
-        self.b_install.setEnabled(not on or self.cursor_src is not None)
+        theme, cursors = self.opt_theme.isChecked(), self.opt_cursors.isChecked()
+        self.need_secureux.setVisible(theme and not self.secureux)
+        self.panel_box.setVisible(theme and self.secureux)
+        self.pack_btn.setEnabled(cursors)
+        self.b_install.setText('Next' if theme else 'Install')
+        self.b_install.setEnabled((theme or cursors) and (self.secureux or not theme)
+                                  and (self.cursor_src is not None or not cursors))
+
+    def options_done(self):
+        if self.opt_theme.isChecked():
+            self.show_page('version')
+        else:
+            self.start_install()
 
     def choose_pack(self):
         path, _ = QFileDialog.getOpenFileName(self, 'Choose the cursor pack', os.path.expanduser('~\\Downloads'),
@@ -322,18 +345,29 @@ class Installer(QWidget):
         self.worker.start()
 
     def start_install(self):
-        cursors = self.opt_cursors.isChecked() and self.cursor_src
-        self.with_cursors = bool(cursors)
-        self.with_panels = self.opt_panels.isChecked()
+        theme = self.opt_theme.isChecked()
+        self.with_cursors = self.opt_cursors.isChecked()
+        self.with_panels = theme and self.opt_panels.isChecked()
         edition = self.edition()
-        steps = [('Copying the theme', lambda: core.copy_theme(edition))]
-        if cursors:
+        steps = []
+        if theme:
+            steps.append(('Copying the theme', lambda: core.copy_theme(edition)))
+        if self.with_cursors:
             steps.append(('Preparing cursors', lambda: core.install_cursors(self.cursor_src)))
-        steps.append(('Creating the theme', lambda: core.write_theme_file(self.with_cursors)))
+        if theme:
+            steps.append(('Creating the theme', lambda: core.write_theme_file(self.with_cursors)))
+        else:
+            steps.append(('Applying cursors', core.apply_cursors))
         if self.with_panels:
             steps.append(('Darkening the Control Panel', core.patch_panels))
         steps.append(('Finishing up', core.register_uninstall))
-        self.run('Installing…', steps, lambda: self.show_page('apply'))
+        self.run('Installing…', steps, (lambda: self.show_page('apply')) if theme else self.cursors_done)
+
+    def cursors_done(self):
+        self.done_title.setText('Your cursors are ready')
+        self.done_text.setText('Enjoy.')
+        self.b_restart.hide()
+        self.show_page('done')
 
     def finish(self):
         try:
@@ -350,7 +384,7 @@ class Installer(QWidget):
 
         def restore():
             self.restored = core.restore_panels()
-        steps = [('Removing the theme', core.remove_files), ('Restoring the Control Panel', restore),
+        steps = [('Resetting cursors', core.reset_cursors), ('Removing the files', core.remove_files), ('Restoring the Control Panel', restore),
                  ('Finishing up', core.unregister_uninstall)]
 
         def then():

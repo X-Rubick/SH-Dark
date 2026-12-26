@@ -12,7 +12,7 @@ qa.setStyleSheet(A.QSS.replace('CHECK', core.resource('assets', 'check.svg').rep
 w = A.Installer()
 w.show()
 qa.processEvents()
-for name in ('welcome', 'version', 'options', 'work', 'apply', 'done'):
+for name in ('welcome', 'options', 'version', 'work', 'apply', 'done'):
     if name == 'work':
         w.work_text.setText('Copying the theme')
         w.bar.setValue(35)

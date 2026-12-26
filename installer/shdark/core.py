@@ -78,8 +78,12 @@ def secureux_installed():
         return False
 
 
-def installed():
+def theme_installed():
     return os.path.exists(os.path.join(THEME_DIR, 'SHDark.msstyles'))
+
+
+def installed():
+    return theme_installed() or os.path.exists(CURSOR_DIR)
 
 
 def active():
@@ -276,6 +280,25 @@ def install_cursors(src):
     _set(winreg.HKEY_CURRENT_USER, r'Control Panel\Cursors\Schemes', 'SH Dark', scheme, winreg.REG_EXPAND_SZ)
 
 
+def _use_cursors(paths, scheme, source):
+    key = r'Control Panel\Cursors'
+    for name in SCHEME_ORDER:
+        _set(winreg.HKEY_CURRENT_USER, key, name, paths.get(name, ''), winreg.REG_EXPAND_SZ)
+    _set(winreg.HKEY_CURRENT_USER, key, '', scheme)
+    _set(winreg.HKEY_CURRENT_USER, key, 'Scheme Source', source, winreg.REG_DWORD)
+    u32.SystemParametersInfoW(0x57, 0, None, 3)
+
+
+def apply_cursors():
+    _use_cursors({k: '%SystemRoot%\\Cursors\\SHDark\\' + v for k, v in CURSORS.items()}, 'SH Dark', 1)
+
+
+def reset_cursors():
+    current = str(_get(winreg.HKEY_CURRENT_USER, r'Control Panel\Cursors', 'Arrow', '')).lower()
+    if '\\cursors\\shdark\\' in current:
+        _use_cursors({k: '%SystemRoot%\\cursors\\' + v for k, v in DEFAULT_CURSORS.items()}, 'Windows Default', 2)
+
+
 # ---------------------------------------------------------------- system panels
 def _read(path):
     with open(path, 'rb') as f:
@@ -393,7 +416,7 @@ def finish(with_cursors):
         u32.SystemParametersInfoW(0x57, 0, None, 3)
 
 
-VERSION = '1.1'
+VERSION = '1.2'
 UNINSTALL_KEY = r'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\SH Dark'
 SETUP_COPY = os.path.join(DATA, 'SH Dark Setup.exe')
 

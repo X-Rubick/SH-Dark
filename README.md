@@ -16,9 +16,10 @@
 
 ## Install
 
-1. Install [SecureUxTheme](https://github.com/namazso/SecureUxTheme/releases/latest) and restart. It lets Windows use themes that aren't made by Microsoft.
+1. Install [SecureUxTheme](https://github.com/namazso/SecureUxTheme/releases/latest) and restart. It lets Windows use themes that aren't made by Microsoft. Skip this if you only want the cursors.
 2. Download **SH Dark Setup.exe** from [Releases](../../releases/latest) and run it.
-3. Confirm your Windows version, choose your options, press **Install**, then click **SH Dark** in Themes when the installer asks.
+3. Press **Install** and pick what you want: the theme, the cursors, or both.
+4. For the theme, confirm your Windows version, then click **SH Dark** in Themes when the installer asks.
 
 <p align="center">
   <img src="assets/installer.png" alt="SH Dark installer" width="560">
@@ -26,6 +27,11 @@
 
 ### Options
 
+<p align="center">
+  <img src="assets/options.png" alt="Choosing what to install" width="560">
+</p>
+
+- **Theme** – the dark theme itself. Needs SecureUxTheme.
 - **Dark Control Panel** – also darkens the parts of the Control Panel that Windows keeps white. Applies after a restart.
 - **Cursors** – uses the [Windows 11 Cursors Concept](https://www.deviantart.com/jepricreations/art/Windows-11-Cursors-Concept-HDPI-890672103) pack by JepriCreations, recolored to match. Download the pack, then pick its `.zip` in the installer.
 
