@@ -22,6 +22,7 @@ SHELLSTYLE = os.path.join('Shell', 'NormalColor', 'shellstyle.dll')
 IMAGE, COLOR, STREAM, RECT = 206, 204, 213, 209
 KEEP_COLORS = ('TEXTSHADOWCOLOR', 'SHADOWCOLOR', 'GLOWCOLOR', 'TRANSPARENTCOLOR', 'GLYPHTRANSPARENT')
 LAYOUT = ('AMAP', 'BCMAP', 'CMAP', 'DESKTOP', 'IMMERSIVE', 'PVL', 'RMAP', 'VMAP')
+PLACEHOLDERS = (0xFF0000, 0xFF00FF, 0xFFFF00)
 MOTION = ('timingfunction', 'animations')
 
 
@@ -54,11 +55,14 @@ def recolor_image(data, dark):
     return b.getvalue()
 
 
-def recolor_value(name, data, dark, heatmap=False):
+def recolor_value(name, data, dark, cls):
     if name in KEEP_COLORS or name.startswith('SYS_'):
         return data
     old = (data[0] << 16) | (data[1] << 8) | data[2]
-    if (name in TEXT_PROPS or name.endswith('TEXT')) and not heatmap:
+    text = name in TEXT_PROPS or name.endswith('TEXT')
+    if cls == 'DarkMode_DarkTheme::ListView' and old in PLACEHOLDERS:
+        new = P.TEXT if text else P.NAV
+    elif text and not cls.endswith('::TaskManager'):
         new = P.fix_text(old)
     elif dark:
         new = P.a2c(P.unify(P.c2a(old)))
@@ -74,11 +78,14 @@ def by_class(parsed):
     return out
 
 
-def merge_classes(old, new):
+def merge_classes(old, new, classes, keep=()):
     a, b = by_class(old), by_class(new)
     merged, added = {}, 0
-    for cls in new[0]:
+    for cls in classes:
         ours, theirs = a.get(cls, []), b.get(cls, [])
+        if cls in keep:
+            merged[cls] = [(h, d, 'old') for h, d in ours]
+            continue
         if cls in MOTION:
             merged[cls] = [(h, d, 'raw') for h, d in theirs]
             continue
@@ -106,15 +113,12 @@ def merge_classes(old, new):
     return merged, added
 
 
-def build_style(src10, src11, dst):
-    old, new = ms.parse(src10), ms.parse(src11)
-    merged, added = merge_classes(old, new)
-    res10, res11 = load(src10), load(src11)
-    images = {p[1]: b for p, b in res11 if p[0] == 'IMAGE'}
-    lang = next(p[2] for p, _ in res10 if p[0] == 'IMAGE')
-    next_id = max(p[1] for p, _ in res10 if isinstance(p[1], int)) + 1
+def assemble(classes, merged, ours, theirs):
+    images = {p[1]: b for p, b in theirs if p[0] == 'IMAGE'}
+    lang = next(p[2] for p, _ in ours if p[0] == 'IMAGE')
+    next_id = max(p[1] for p, _ in ours if isinstance(p[1], int)) + 1
     ids, fresh, variant = {}, [], bytearray()
-    for index, cls in enumerate(new[0]):
+    for index, cls in enumerate(classes):
         for h, d, kind in merged[cls]:
             h = list(h)
             h[2] = index
@@ -129,13 +133,21 @@ def build_style(src10, src11, dst):
                         next_id += 1
                     h[5] = ids[key]
                 elif h[1] == COLOR:
-                    d = recolor_value(names.pname(h[0]), d, kind == 'dark', cls.endswith('::TaskManager'))
+                    d = recolor_value(names.pname(h[0]), d, kind == 'dark', cls)
             variant += struct.pack('<8i', *h) + d
             variant += b'\0' * (-len(variant) % 8)
+    return bytes(variant), fresh
+
+
+def build_style(src10, src11, dst):
+    old, new = ms.parse(src10), ms.parse(src11)
+    merged, added = merge_classes(old, new, new[0])
+    res10 = load(src10)
+    variant, fresh = assemble(new[0], merged, res10, load(src11))
     updates = []
     for p, b in res10:
         if p[0] == 'VARIANT':
-            b = bytes(variant)
+            b = variant
         elif p[0] in LAYOUT:
             b = new[2][(p[0], p[1])]
         elif p[0] == 6 and p[1] == 31:
